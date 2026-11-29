@@ -19,7 +19,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$t=$env:LOCALAPPDATA
 "%SystemRoot%\System32\timeout.exe" /t 1 /nobreak >nul
 
 del /f /q "%USERPROFILE%\Desktop\Invoice Management.lnk" 2>nul
-powershell.exe -NoProfile -Command "Remove-Item -Force -ErrorAction SilentlyContinue ([Environment]::GetFolderPath('Desktop')+'\Invoice Management.lnk'), ([Environment]::GetFolderPath('Programs')+'\Invoice Management.lnk')" >nul 2>&1
+powershell.exe -NoProfile -Command "Remove-Item -Force -ErrorAction SilentlyContinue ([Environment]::GetFolderPath('Desktop')+'\Invoice Management.lnk'), ([Environment]::GetFolderPath('Programs')+'\Invoice Management.lnk'), ([Environment]::GetFolderPath('Programs')+'\Reset Invoice Management Password.lnk')" >nul 2>&1
 reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\InvoiceManagementOffline" /f >nul 2>&1
 rmdir /s /q "%TARGET%" 2>nul
 

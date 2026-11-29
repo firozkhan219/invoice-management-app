@@ -130,11 +130,15 @@ template.exec("PRAGMA foreign_keys = ON;");
 template.close();
 await mkdir(path.join(appDir, "runtime"), { recursive: true });
 await copyFile(process.execPath, path.join(appDir, "runtime", "node.exe"));
+// Reset Password tool (Start menu shortcut) and the password-hash library it uses (no dependencies).
+await copyFile(path.join(root, "scripts", "offline-installer", "reset-password.cjs"), path.join(appDir, "reset-password.cjs"));
+await rm(path.join(appDir, "node_modules", "bcryptjs"), { recursive: true, force: true });
+await cp(path.join(root, "node_modules", "bcryptjs"), path.join(appDir, "node_modules", "bcryptjs"), { recursive: true, dereference: true });
 
 step("Signing the program-file list (tamper check)");
 const protectedFiles = (await walk(appDir)).filter((file) => {
   const posix = file.split(path.sep).join("/");
-  return posix === "server.js" || posix === "package.json" || posix.startsWith(".next/server/") || posix === ".next/BUILD_ID" || posix === ".next/required-server-files.json";
+  return posix === "server.js" || posix === "package.json" || posix === "reset-password.cjs" || posix.startsWith(".next/server/") || posix === ".next/BUILD_ID" || posix === ".next/required-server-files.json";
 });
 const hashes = {};
 for (const file of protectedFiles) hashes[file.split(path.sep).join("/")] = core.sha256File(path.join(appDir, file));

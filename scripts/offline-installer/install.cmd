@@ -22,7 +22,8 @@ if not exist "%TARGET%\Invoice Management.exe" goto :failed
 rem Start menu and desktop shortcuts.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
   "$s=New-Object -ComObject WScript.Shell; $exe=$env:LOCALAPPDATA+'\Programs\Invoice Management\Invoice Management.exe';" ^
-  "foreach($p in @(([Environment]::GetFolderPath('Desktop')+'\Invoice Management.lnk'), ([Environment]::GetFolderPath('Programs')+'\Invoice Management.lnk'))){ $l=$s.CreateShortcut($p); $l.TargetPath=$exe; $l.WorkingDirectory=Split-Path $exe; $l.IconLocation=$exe+',0'; $l.Description='Invoice Management'; $l.Save() }"
+  "foreach($p in @(([Environment]::GetFolderPath('Desktop')+'\Invoice Management.lnk'), ([Environment]::GetFolderPath('Programs')+'\Invoice Management.lnk'))){ $l=$s.CreateShortcut($p); $l.TargetPath=$exe; $l.WorkingDirectory=Split-Path $exe; $l.IconLocation=$exe+',0'; $l.Description='Invoice Management'; $l.Save() };" ^
+  "$r=$s.CreateShortcut([Environment]::GetFolderPath('Programs')+'\Reset Invoice Management Password.lnk'); $r.TargetPath=(Split-Path $exe)+'\runtime\node.exe'; $r.Arguments='reset-password.cjs'; $r.WorkingDirectory=Split-Path $exe; $r.IconLocation=$exe+',0'; $r.Description='Set a new password for an Invoice Management account'; $r.Save()"
 
 rem Add/Remove Programs entry (current user, no admin rights needed).
 set "KEY=HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\InvoiceManagementOffline"
