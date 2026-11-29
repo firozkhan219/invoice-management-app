@@ -481,7 +481,7 @@ export default async function SettingsPage({
             </p>
             {!twoFactorOn ? (
               <p className="notice error">
-                Turn on two-factor authentication under <Link href="/account#two-factor">My account</Link> first. Resetting needs your
+                Turn on two-factor authentication under <Link href="/account?tab=two-factor">My account</Link> first. Resetting needs your
                 password and a two-factor code.
               </p>
             ) : (

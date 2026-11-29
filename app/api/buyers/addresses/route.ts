@@ -4,10 +4,10 @@ import { buyerAddressSchema } from "@/lib/validation/buyers";
 
 export async function POST(request: Request) {
   return handleTenantForm(request, {
-    errorPath: "/buyers",
+    errorPath: "/buyers?tab=addresses",
     handler: async ({ context, fields }) => {
       await createBuyerAddress(context, parseForm(buyerAddressSchema, fields));
-      return "/buyers";
+      return "/buyers?tab=addresses";
     }
   });
 }

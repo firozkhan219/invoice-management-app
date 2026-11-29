@@ -4,10 +4,10 @@ import { BUYER_ADDRESS_CLEARABLE_FIELDS, buyerAddressUpdateSchema } from "@/lib/
 
 export async function POST(request: Request) {
   return handleTenantForm(request, {
-    errorPath: "/buyers",
+    errorPath: "/buyers?tab=addresses",
     handler: async ({ context, fields }) => {
       await updateBuyerAddress(context, parseForm(buyerAddressUpdateSchema, fields), blankKeys(fields, BUYER_ADDRESS_CLEARABLE_FIELDS));
-      return withFlash("/buyers", "notice", "Address updated.");
+      return withFlash("/buyers?tab=addresses", "notice", "Address updated.");
     }
   });
 }

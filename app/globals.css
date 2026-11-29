@@ -2749,3 +2749,5 @@ aside .form-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .password-toggle { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #64748b; cursor: pointer; }
 .password-toggle:hover { color: #0f172a; background: #f1f5f9; }
 .password-toggle:focus-visible { outline: 2px solid var(--primary, #2563eb); outline-offset: 1px; }
+.inline-link { display: inline-block; margin-top: 6px; font-size: 13px; }
+.tabs a .badge { margin-left: 6px; }
