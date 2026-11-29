@@ -3,22 +3,56 @@ import type { listCompanies } from "@/lib/companies/company-service";
 type CompanyRow = Awaited<ReturnType<typeof listCompanies>>[number];
 type BankRow = CompanyRow["bankAccounts"][number];
 
-/** Edit and activate/deactivate controls for companies and their bank accounts. */
-export function ManageCompaniesSection({ companies }: { companies: CompanyRow[] }) {
+/** Edit and activate/deactivate controls: companies on the Company details tab, bank accounts on the Bank details tab. */
+export function ManageCompaniesSection({ companies, mode }: { companies: CompanyRow[]; mode: "companies" | "banks" }) {
   if (companies.length === 0) return null;
+  if (mode === "banks") {
+    const accounts = companies.flatMap((company) => company.bankAccounts.map((account) => ({ company, account })));
+    if (accounts.length === 0) return null;
+    return (
+      <section className="panel">
+        <div className="section-title">
+          <div>
+            <p className="muted">Maintenance</p>
+            <h2>Edit bank accounts</h2>
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>Bank account</th><th>Company</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              {accounts.map(({ company, account }) => (
+                <tr key={account.id}>
+                  <td>{account.bankName} · {account.maskedAccountNumber} ({account.currency}){account.isDefault ? <span className="badge"> Default</span> : null}</td>
+                  <td>{company.legalName}</td>
+                  <td>{account.isActive ? "Active" : <span className="badge neutral">Inactive</span>}</td>
+                  <td>
+                    <div className="line-actions">
+                      <BankAccountEditForm account={account} />
+                      <ToggleForm action="/api/companies/toggle" kind="bank_account" id={account.id} isActive={account.isActive} />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="panel">
       <div className="section-title">
         <div>
           <p className="muted">Maintenance</p>
-          <h2>Edit companies &amp; bank accounts</h2>
+          <h2>Edit companies</h2>
         </div>
       </div>
       <div className="table-wrap">
         <table className="table">
-          <thead><tr><th>Company / bank account</th><th>State code</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Company</th><th>State code</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>
-            {companies.flatMap((company) => [
+            {companies.map((company) => (
               <tr key={company.id}>
                 <td><strong>{company.legalName}</strong>{company.isDefault ? <span className="badge"> Default</span> : null}</td>
                 <td>{company.stateCode || <span className="muted">Missing</span>}</td>
@@ -29,21 +63,8 @@ export function ManageCompaniesSection({ companies }: { companies: CompanyRow[] 
                     <ToggleForm action="/api/companies/toggle" kind="company" id={company.id} isActive={company.isActive} />
                   </div>
                 </td>
-              </tr>,
-              ...company.bankAccounts.map((account) => (
-                <tr key={account.id}>
-                  <td>&nbsp;&nbsp;{account.bankName} · {account.maskedAccountNumber} ({account.currency}){account.isDefault ? <span className="badge"> Default</span> : null}</td>
-                  <td>-</td>
-                  <td>{account.isActive ? "Active" : <span className="badge neutral">Inactive</span>}</td>
-                  <td>
-                    <div className="line-actions">
-                      <BankAccountEditForm account={account} />
-                      <ToggleForm action="/api/companies/toggle" kind="bank_account" id={account.id} isActive={account.isActive} />
-                    </div>
-                  </td>
-                </tr>
-              ))
-            ])}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

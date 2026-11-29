@@ -4,10 +4,10 @@ import { BANK_ACCOUNT_CLEARABLE_FIELDS, bankAccountUpdateSchema } from "@/lib/va
 
 export async function POST(request: Request) {
   return handleTenantForm(request, {
-    errorPath: "/companies",
+    errorPath: "/companies?tab=bank",
     handler: async ({ context, fields }) => {
       await updateBankAccount(context, parseForm(bankAccountUpdateSchema, fields), blankKeys(fields, BANK_ACCOUNT_CLEARABLE_FIELDS));
-      return withFlash("/companies", "notice", "Bank account updated.");
+      return withFlash("/companies?tab=bank", "notice", "Bank account updated.");
     }
   });
 }

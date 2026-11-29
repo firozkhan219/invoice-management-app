@@ -4,10 +4,10 @@ import { bankAccountSchema } from "@/lib/validation/companies";
 
 export async function POST(request: Request) {
   return handleTenantForm(request, {
-    errorPath: "/companies",
+    errorPath: "/companies?tab=bank",
     handler: async ({ context, fields }) => {
       await createBankAccount(context, parseForm(bankAccountSchema, fields));
-      return "/companies";
+      return "/companies?tab=bank";
     }
   });
 }
