@@ -34,12 +34,21 @@ function run(command, args) {
 const customersDir = path.join(releaseDir, "Offline Setup", "For customers");
 const sellerDir = path.join(releaseDir, "Offline Setup", "For you (seller)");
 const onlineDir = path.join(releaseDir, "Online Setup");
-await rm(path.join(releaseDir, "Offline Setup"), { recursive: true, force: true });
-await rm(onlineDir, { recursive: true, force: true });
+// Files are replaced in place (not by deleting the folders) so an open Explorer window doesn't block the build.
 await mkdir(customersDir, { recursive: true });
 await mkdir(sellerDir, { recursive: true });
 await mkdir(onlineDir, { recursive: true });
 await copyFile(setupExe, path.join(customersDir, "Invoice Management Setup.exe"));
+
+// "Get Machine ID.exe": tiny Windows program (built with the C# compiler included in Windows) so a
+// customer can send their Machine ID before installing. Checked against the licence core's machineId().
+const csc = path.join(process.env.SystemRoot || "C:\\Windows", "Microsoft.NET", "Framework64", "v4.0.30319", "csc.exe");
+const machineIdExe = path.join(customersDir, "Get Machine ID.exe");
+run(csc, ["/nologo", "/target:winexe", "/optimize+", `/out:${machineIdExe}`, "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll", path.join(root, "scripts", "offline-installer", "get-machine-id.cs")]);
+const printed = spawnSync(machineIdExe, ["--print"], { encoding: "utf8" }).stdout.trim();
+const expectedId = require("../licence/licence-core.cjs").machineId();
+if (printed !== expectedId) throw new Error(`Get Machine ID.exe gave ${printed || "nothing"}, expected ${expectedId}.`);
+console.log(`Get Machine ID.exe OK (${printed} on this PC).`);
 
 // Licence Generator as a single EXE: the shared core + public key + the generator, no Node needed.
 await rm(workDir, { recursive: true, force: true });
@@ -97,8 +106,18 @@ await writeFile(generatorJs, generator);
 await writeFile(path.join(workDir, "sea.json"), JSON.stringify({ main: generatorJs, output: blob, disableExperimentalSEAWarning: true, useSnapshot: false, useCodeCache: true }));
 run("node", ["--experimental-sea-config", path.join(workDir, "sea.json")]);
 const generatorExe = path.join(sellerDir, "Licence Generator.exe");
-await copyFile(process.execPath, generatorExe);
-run("node", [postjectCli, generatorExe, "NODE_SEA_BLOB", blob, "--sentinel-fuse", "NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2", "--overwrite"]);
+let generatorFree = true;
+try {
+  await rm(generatorExe, { force: true });
+} catch (error) {
+  if (error.code !== "EBUSY" && error.code !== "EPERM") throw error;
+  generatorFree = false;
+  console.warn("Licence Generator.exe is open, so the existing copy was kept. Close it and run this again to update it.");
+}
+if (generatorFree) {
+  await copyFile(process.execPath, generatorExe);
+  run("node", [postjectCli, generatorExe, "NODE_SEA_BLOB", blob, "--sentinel-fuse", "NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2", "--overwrite"]);
+}
 
 await writeFile(path.join(customersDir, "How to install.txt"), [
   `Invoice Management ${version} - offline edition`,
@@ -107,7 +126,8 @@ await writeFile(path.join(customersDir, "How to install.txt"), [
   `   No administrator rights or internet connection are needed.`,
   `2. Invoice Management opens in your web browser. Next time, use the`,
   `   "Invoice Management" icon on the desktop or in the Start menu.`,
-  `3. The first screen shows your Machine ID. Send it to your supplier with`,
+  `3. The first screen shows your Machine ID (or double-click "Get Machine ID.exe"`,
+  `   to see it without installing). Send it to your supplier with`,
   `   your company name and phone number. Paste the licence key you receive`,
   `   and click Activate.`,
   `4. Create your account (the first account is the owner), then add your`,
@@ -152,6 +172,7 @@ await writeFile(path.join(sellerDir, "How to issue licences.txt"), [
 
 // Online Setup: the committed code only (git archive: no .env files, passwords, data or local files).
 const onlineZip = path.join(onlineDir, `invoice-management-online-${version}.zip`);
+await rm(onlineZip, { force: true });
 run("git", ["archive", "--format=zip", "-o", onlineZip, "HEAD"]);
 await writeFile(path.join(onlineDir, "How to deploy online.txt"), [
   `Invoice Management ${version} - online edition (web server, MySQL)`,
