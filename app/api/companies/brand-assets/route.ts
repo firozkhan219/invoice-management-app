@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { assertLicenceAllowsChanges } from "@/lib/licence/licence";
 import { uploadCompanyBrandAsset } from "@/lib/companies/company-service";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getTenantContextForUser } from "@/lib/organisations/membership";
@@ -17,6 +18,12 @@ export async function POST(request: Request) {
 
   if (!context) {
     return Response.json({ ok: false, error: "No active organisation." }, { status: 403 });
+  }
+
+  try {
+    assertLicenceAllowsChanges();
+  } catch (error) {
+    return Response.json({ ok: false, error: error instanceof Error ? error.message : "Not licensed." }, { status: 403 });
   }
 
   const formData = await request.formData();
