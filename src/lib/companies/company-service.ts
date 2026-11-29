@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
+import { assertLicensedCompanyName } from "@/lib/licence/licence";
 import { accountLast4, maskAccountNumber, normaliseAccountNumber } from "@/lib/companies/bank-account";
 import { writePrivateDocument } from "@/lib/documents/document-storage";
 import { prepareFileAsset, type FileAssetKind } from "@/lib/files/file-assets";
@@ -94,6 +95,7 @@ export async function uploadCompanyBrandAsset(
 export async function createCompany(context: TenantContext, input: CompanyInput) {
   const tenant = requireTenantContext(context);
   assertPermission(tenant.role, "masters:manage");
+  assertLicensedCompanyName(input.legalName);
 
   return prisma.$transaction(async (tx) => {
     if (input.isDefault) {
@@ -223,6 +225,7 @@ export async function updateCompany(
 ) {
   const tenant = requireTenantContext(context);
   assertPermission(tenant.role, "masters:manage");
+  if (input.legalName) assertLicensedCompanyName(input.legalName);
 
   const current = await prisma.company.findFirst({
     where: { id: input.companyId, organisationId: tenant.organisationId }

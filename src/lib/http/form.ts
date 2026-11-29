@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { assertLicenceAllowsChanges } from "@/lib/licence/licence";
 import type { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getTenantContextForUser } from "@/lib/organisations/membership";
@@ -90,6 +91,8 @@ export async function handleTenantForm(request: Request, options: TenantFormOpti
   const errorPath = typeof options.errorPath === "function" ? options.errorPath(fields) : options.errorPath;
 
   try {
+    // Offline edition: no saving without an active licence (an expired one leaves the app read-only).
+    assertLicenceAllowsChanges();
     const destination = await options.handler({ context, fields, formData });
     return seeOther(destination);
   } catch (error) {

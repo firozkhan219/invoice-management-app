@@ -1,4 +1,5 @@
 import { getCurrentUser } from "@/lib/auth/session";
+import { assertLicenceAllowsChanges } from "@/lib/licence/licence";
 import { prisma } from "@/lib/db/prisma";
 import { slugifyOrganisationName } from "@/lib/organisations/slug";
 import { createOrganisationSchema } from "@/lib/validation/organisations";
@@ -8,6 +9,12 @@ export async function POST(request: Request) {
 
   if (!user) {
     return Response.json({ ok: false, error: "Unauthenticated" }, { status: 401 });
+  }
+
+  try {
+    assertLicenceAllowsChanges();
+  } catch (error) {
+    return Response.json({ ok: false, error: error instanceof Error ? error.message : "Not licensed." }, { status: 403 });
   }
 
   const parsed = createOrganisationSchema.safeParse(await request.json());
