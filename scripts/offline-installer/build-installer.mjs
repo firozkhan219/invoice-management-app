@@ -163,6 +163,18 @@ run("node", ["--experimental-sea-config", path.join(workDir, "sea.json")]);
 const launcherExe = path.join(appDir, "Invoice Management.exe");
 await copyFile(process.execPath, launcherExe);
 run("node", [postjectCli, launcherExe, "NODE_SEA_BLOB", blob, "--sentinel-fuse", "NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2", "--overwrite"]);
+// Mark the launcher as a Windows GUI program (PE subsystem 2) so no black console window opens.
+// The server it starts runs hidden; messages go to data\logs.
+{
+  const exe = await readFile(launcherExe);
+  const peOffset = exe.readUInt32LE(0x3c);
+  if (exe.toString("latin1", peOffset, peOffset + 4) !== "PE\0\0") throw new Error("Launcher is not a Windows program.");
+  const subsystemOffset = peOffset + 24 + 68; // optional header + Subsystem field (same place for PE32 and PE32+)
+  if (exe.readUInt16LE(subsystemOffset) !== 3) throw new Error("Unexpected launcher subsystem.");
+  exe.writeUInt16LE(2, subsystemOffset);
+  await writeFile(launcherExe, exe);
+  console.log("Launcher set to run without a console window.");
+}
 
 step("Safety scan (no live passwords or private keys in the package)");
 const forbidden = [/mysql:\/\/[^"'\s]*:[^"'\s]*@/i, /BEGIN PRIVATE KEY/, /decorati_inv/i];
