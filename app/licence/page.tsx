@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { prisma } from "@/lib/db/prisma";
 import { getLicenceStatus } from "@/lib/licence/licence";
 
 /** Offline edition: activation screen showing this computer's Machine ID and the licence details. */
@@ -10,6 +11,9 @@ export default async function LicencePage({ searchParams }: { searchParams?: Pro
   if (!status.required) redirect("/dashboard");
   const query = (await searchParams) ?? {};
   const active = status.state === "active";
+  // First activation also sets up the login (renewing an expired licence only needs the key).
+  const askLogin = status.state === "missing" || status.state === "invalid";
+  const hasAccounts = askLogin ? (await prisma.user.count()) > 0 : true;
 
   return (
     <main className="auth-page">
@@ -41,7 +45,21 @@ export default async function LicencePage({ searchParams }: { searchParams?: Pro
             <label htmlFor="key">{active ? "Enter a new licence key (renewal)" : "Licence key"}</label>
             <textarea id="key" name="key" required rows={4} placeholder="IMLIC-…" spellCheck={false} autoComplete="off" />
           </div>
-          <button className="button" type="submit">{active ? "Update licence" : "Activate"}</button>
+          {askLogin ? (
+            <>
+              <h2 className="licence-login-title">{hasAccounts ? "Your login" : "Create your login"}</h2>
+              <p className="muted">
+                {hasAccounts
+                  ? "Enter the email you sign in with and choose a password. You will be signed in after activation."
+                  : "This becomes the owner account. You will sign in with this email and password."}
+              </p>
+              {hasAccounts ? null : <div className="field"><label htmlFor="name">Your name</label><input id="name" name="name" maxLength={160} autoComplete="name" /></div>}
+              <div className="field"><label htmlFor="email">Email address</label><input id="email" name="email" type="email" required autoComplete="username" /></div>
+              <div className="field"><label htmlFor="password">{hasAccounts ? "New password" : "Password"}</label><input id="password" name="password" type="password" required minLength={10} maxLength={128} autoComplete="new-password" /></div>
+              <div className="field"><label htmlFor="confirmPassword">Type the password again</label><input id="confirmPassword" name="confirmPassword" type="password" required minLength={10} maxLength={128} autoComplete="new-password" /></div>
+            </>
+          ) : null}
+          <button className="button" type="submit">{active ? "Update licence" : askLogin ? "Activate and sign in" : "Activate"}</button>
         </form>
 
         {active ? <p className="auth-switch"><Link href="/dashboard">Back to the app</Link></p> : null}
