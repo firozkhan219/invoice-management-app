@@ -7,6 +7,7 @@ import { getSettingsWorkspace } from "@/lib/settings/settings-service";
 import { listResetBackups } from "@/lib/admin/purge-service";
 import { getTwoFactorStatus } from "@/lib/auth/two-factor-service";
 import { hasPermission } from "@/lib/permissions/roles";
+import { getLicenceStatus } from "@/lib/licence/licence";
 import { renderInvoiceNumber, resetKeyForRule } from "@/lib/settings/number-series";
 
 const settingsTabs = [
@@ -14,6 +15,7 @@ const settingsTabs = [
   { id: "invoice-numbering", label: "Invoice numbering" },
   { id: "credit-note-numbering", label: "Credit note numbering" },
   { id: "locked-periods", label: "Locked periods" },
+  { id: "licence", label: "Licence" },
   { id: "danger-zone", label: "Danger zone" }
 ] as const;
 
@@ -35,7 +37,10 @@ export default async function SettingsPage({
   const query = (await searchParams) ?? {};
   // The danger zone (reset data) is for the owner only.
   const isOwner = hasPermission(context.role, "data:purge");
-  const visibleTabs = settingsTabs.filter((tab) => tab.id !== "danger-zone" || isOwner);
+  // Offline edition only: the Licence tab shows the licence and takes a new or renewed key.
+  const licence = getLicenceStatus();
+  const canManageLicence = hasPermission(context.role, "organisation:update");
+  const visibleTabs = settingsTabs.filter((tab) => (tab.id !== "danger-zone" || isOwner) && (tab.id !== "licence" || licence.required));
   const activeTab = visibleTabs.some((tab) => tab.id === query.tab) ? (query.tab as SettingsTabId) : "general";
   const twoFactorOn = isOwner && activeTab === "danger-zone" ? (await getTwoFactorStatus(user.id)).enabled : false;
   const backups = isOwner && activeTab === "danger-zone" ? await listResetBackups(context) : [];
@@ -403,6 +408,56 @@ export default async function SettingsPage({
                   <button className="button" type="submit">Lock period</button>
                 </form>
               </section>
+          </aside>
+        </div>
+      ) : null}
+      {activeTab === "licence" && licence.required ? (
+        <div className="grid two-column">
+          <section className="panel">
+            <div className="section-title">
+              <div>
+                <p className="muted">Offline edition</p>
+                <h2>Licence</h2>
+              </div>
+            </div>
+            {licence.reason ? <p className={licence.state === "expired" ? "notice error" : "notice"}>{licence.reason}</p> : null}
+            {licence.payload ? (
+              <dl className="licence-details">
+                <div><dt>Status</dt><dd>{licence.state === "active" ? "Active" : licence.state === "expired" ? "Expired (read-only)" : "Not valid"}</dd></div>
+                <div><dt>Licensed to</dt><dd>{licence.payload.company}</dd></div>
+                <div><dt>Phone</dt><dd>{licence.payload.phone}</dd></div>
+                {licence.payload.email ? <div><dt>Email</dt><dd>{licence.payload.email}</dd></div> : null}
+                <div><dt>Licence no.</dt><dd>{licence.payload.no}</dd></div>
+                <div><dt>Valid until</dt><dd>{licence.payload.expires ?? "Lifetime"}{licence.daysLeft !== null && licence.state === "active" ? ` (${licence.daysLeft} days left)` : ""}</dd></div>
+              </dl>
+            ) : null}
+            <div className="machine-id">
+              <span className="muted">This computer&apos;s Machine ID</span>
+              <code>{licence.machineId}</code>
+              <small className="muted">Give this ID to your supplier when you need a new or renewed licence key.</small>
+            </div>
+          </section>
+          <aside className="grid">
+            <section className="panel">
+              <div className="section-title">
+                <div>
+                  <p className="muted">New or renewed licence</p>
+                  <h2>Enter licence key</h2>
+                </div>
+              </div>
+              {canManageLicence ? (
+                <form className="form" action="/api/licence" method="post">
+                  <input type="hidden" name="returnTo" value="settings" />
+                  <div className="field">
+                    <label htmlFor="licenceKey">Licence key</label>
+                    <textarea id="licenceKey" name="key" required rows={5} placeholder="IMLIC-…" spellCheck={false} autoComplete="off" />
+                  </div>
+                  <button className="button" type="submit">Activate licence key</button>
+                </form>
+              ) : (
+                <p className="muted">Only the owner or an admin can enter a licence key.</p>
+              )}
+            </section>
           </aside>
         </div>
       ) : null}

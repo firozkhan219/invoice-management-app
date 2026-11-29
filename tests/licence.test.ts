@@ -1,6 +1,9 @@
 import { createRequire } from "node:module";
-import { describe, expect, it } from "vitest";
-import { normaliseMachineId, verifyLicenceKey } from "@/lib/licence/licence";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { licenceKeyRejectionForReset, normaliseMachineId, verifyLicenceKey } from "@/lib/licence/licence";
 
 const require = createRequire(import.meta.url);
 const core = require("../scripts/licence/licence-core.cjs");
@@ -79,5 +82,60 @@ describe("licence keys", () => {
     const tampered = JSON.parse(manifest);
     tampered.body = Buffer.from(JSON.stringify({ v: 1, files: { "server.js": "evil" } })).toString("base64url");
     expect(() => core.verifyManifest(vendor.publicKeyBase64, JSON.stringify(tampered))).toThrow(/invalid/);
+  });
+});
+
+describe("forgotten password: licence key check (offline edition)", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "licence-reset-"));
+  const licenceFile = path.join(dir, "licence.key");
+  const check = (key: string, now = new Date()) =>
+    licenceKeyRejectionForReset(key, { forMachine: machine, publicKeyBase64: vendor.publicKeyBase64, now });
+
+  function offline(activatedKey: string | null) {
+    vi.stubEnv("LICENCE_MODE", "required");
+    vi.stubEnv("LICENCE_FILE", licenceFile);
+    rmSync(licenceFile, { force: true });
+    if (activatedKey) writeFileSync(licenceFile, activatedKey);
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    rmSync(licenceFile, { force: true });
+  });
+
+  it("accepts the key this copy was activated with, even with spaces or line breaks", () => {
+    const { key } = issue();
+    offline(key);
+    expect(check(`  ${key.slice(0, 40)}\n${key.slice(40)}  `)).toBeNull();
+  });
+
+  it("refuses a genuine key that is not the activated one", () => {
+    offline(issue().key);
+    expect(check(issue({ company: "Another Company" }).key)).toMatch(/not the licence key this copy was activated with/);
+  });
+
+  it("refuses junk, a key for another computer, and an empty key", () => {
+    offline(issue().key);
+    expect(check("IMLIC-junk")).toMatch(/incomplete|not genuine|damaged/);
+    const other = core.issueLicence(vendor.privateKeyPem, { company: "Traditional Things Corporation", phone: "0591-2316014", machine: "0000-1111-2222-3333" }).key;
+    expect(check(other)).toMatch(/different computer/);
+    expect(check("   ")).toMatch(/Enter your licence key/);
+  });
+
+  it("still accepts the activated key after the licence has expired", () => {
+    const { key } = issue({ expires: "2026-12-31" });
+    offline(key);
+    expect(check(key, new Date("2027-03-01T10:00:00"))).toBeNull();
+  });
+
+  it("accepts a genuine key for this computer when no licence was activated yet", () => {
+    offline(null);
+    expect(check(issue().key)).toBeNull();
+  });
+
+  it("is switched off in the online edition", () => {
+    vi.stubEnv("LICENCE_MODE", "");
+    vi.stubEnv("NEXT_PUBLIC_EDITION", "");
+    expect(check(issue().key)).toMatch(/only available in the offline edition/);
   });
 });

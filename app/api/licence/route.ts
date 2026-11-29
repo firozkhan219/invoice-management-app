@@ -6,10 +6,13 @@ export async function POST(request: Request) {
   if (!licenceRequired()) return seeOther("/dashboard");
   const form = await request.formData();
   const key = String(form.get("key") ?? "");
+  // The form is on the Activate screen and in Settings > Licence; go back to whichever was used.
+  const fromSettings = form.get("returnTo") === "settings";
+  const back = fromSettings ? "/settings?tab=licence" : "/licence";
   try {
     const payload = activateLicence(key);
-    return seeOther(withFlash("/dashboard", "notice", `Activated. Licensed to ${payload.company}.`));
+    return seeOther(withFlash(fromSettings ? back : "/dashboard", "notice", `Licence activated. Licensed to ${payload.company}.`));
   } catch (error) {
-    return seeOther(withFlash("/licence", "error", error instanceof Error ? error.message : "The licence key could not be checked."));
+    return seeOther(withFlash(back, "error", error instanceof Error ? error.message : "The licence key could not be checked."));
   }
 }
