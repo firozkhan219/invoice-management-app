@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import {
   Box,
@@ -27,6 +28,8 @@ import { ProductImageUploader } from "@/components/items/product-image-uploader"
 import { getCurrentUser } from "@/lib/auth/session";
 import { listItemMasters } from "@/lib/items/item-service";
 import { getTenantContextForUser } from "@/lib/organisations/membership";
+
+export const metadata: Metadata = { title: "Products" };
 
 type ItemMasterData = Awaited<ReturnType<typeof listItemMasters>>;
 type ItemForForm = ItemMasterData["items"][number];

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -6,6 +7,8 @@ import { getTenantContextForUser } from "@/lib/organisations/membership";
 import { hasPermission } from "@/lib/permissions/roles";
 import { todayIso } from "@/lib/dates";
 import { QuickInvoiceForm } from "./quick-invoice-form";
+
+export const metadata: Metadata = { title: "New invoice" };
 
 export default async function NewInvoicePage({
   searchParams

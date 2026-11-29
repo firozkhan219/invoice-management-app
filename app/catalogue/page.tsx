@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getCatalogueWorkspace } from "@/lib/catalogue/catalogue-service";
 import { getTenantContextForUser } from "@/lib/organisations/membership";
 import { CatalogueBuilder } from "./catalogue-builder";
+
+export const metadata: Metadata = { title: "Catalogue" };
 
 export default async function CataloguePage() {
   const user = await getCurrentUser();

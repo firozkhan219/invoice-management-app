@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Download, Eye, FilePlus2, Search } from "lucide-react";
@@ -6,6 +7,8 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getTenantContextForUser } from "@/lib/organisations/membership";
 import { listPackingLists, packingListIssueRequirements } from "@/lib/packing-lists/packing-list-service";
 import { hasPermission } from "@/lib/permissions/roles";
+
+export const metadata: Metadata = { title: "Packing Lists" };
 
 export default async function PackingListsPage({
   searchParams

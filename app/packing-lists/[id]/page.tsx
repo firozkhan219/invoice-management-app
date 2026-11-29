@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AlertTriangle, ArrowLeft, Ban, CheckCircle2, Download, Eye, PackagePlus, PencilLine, Save, Send, Trash2 } from "lucide-react";
@@ -9,6 +10,8 @@ import { getTenantContextForUser } from "@/lib/organisations/membership";
 import { hasPermission } from "@/lib/permissions/roles";
 import { cartonRangeLabel, lineCartonCount } from "@/lib/packing-lists/calculation";
 import { getPackingList, getPackingListWorkspace, packingListIssueRequirements, shipmentNeedsPorts } from "@/lib/packing-lists/packing-list-service";
+
+export const metadata: Metadata = { title: "Packing list" };
 
 export default async function PackingListDetailPage({
   params

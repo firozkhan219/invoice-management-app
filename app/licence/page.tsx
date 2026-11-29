@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { getLicenceStatus } from "@/lib/licence/licence";
+
+export const metadata: Metadata = { title: "Licence" };
 
 /** Offline edition: activation screen showing this computer's Machine ID and the licence details. */
 export default async function LicencePage({ searchParams }: { searchParams?: Promise<{ error?: string; notice?: string }> }) {

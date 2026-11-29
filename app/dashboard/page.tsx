@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { AlertTriangle, Building2, CircleDollarSign, FileClock, FileText, Package, ReceiptIndianRupee, Users } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getDashboardSummary } from "@/lib/dashboard/dashboard-service";
 import { AppShell } from "@/components/app-shell";
+
+export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();

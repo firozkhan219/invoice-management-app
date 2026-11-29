@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { AuthForm } from "@/components/auth-form";
 import { isRegistrationOpen } from "@/lib/auth/auth-service";
 import { redirect } from "next/navigation";
 import { licenceRequired, needsActivation } from "@/lib/licence/licence";
+
+export const metadata: Metadata = { title: "Sign in" };
 
 export default async function LoginPage({ searchParams }: { searchParams?: Promise<{ notice?: string }> }) {
   await connection();

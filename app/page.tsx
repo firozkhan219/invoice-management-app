@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import { isRegistrationOpen } from "@/lib/auth/auth-service";
+import { licenceRequired } from "@/lib/licence/licence";
 
 export default async function HomePage() {
   await connection();
+  // Offline edition: open the app itself (Dashboard sends you to sign in or Activate when needed).
+  if (licenceRequired()) redirect("/dashboard");
   const registrationOpen = await isRegistrationOpen();
   return (
     <main className="auth-page">

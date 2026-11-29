@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BadgeCheck, Image as ImageIcon, Landmark, PenLine, Upload } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
@@ -6,6 +7,8 @@ import { getTenantContextForUser } from "@/lib/organisations/membership";
 import { listCompanies } from "@/lib/companies/company-service";
 import { hasPermission } from "@/lib/permissions/roles";
 import { ManageCompaniesSection } from "./manage-companies";
+
+export const metadata: Metadata = { title: "My Company" };
 
 export default async function CompaniesPage({
   searchParams

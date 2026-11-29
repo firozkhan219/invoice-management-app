@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Download, FileBarChart, ReceiptIndianRupee, Settings } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getTenantContextForUser } from "@/lib/organisations/membership";
+
+export const metadata: Metadata = { title: "Reports" };
 
 export default async function ReportsPage() {
   const user = await getCurrentUser();

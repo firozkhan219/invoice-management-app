@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -6,6 +7,8 @@ import { getTenantContextForUser } from "@/lib/organisations/membership";
 import { getQuickPackingData } from "@/lib/packing-lists/packing-list-service";
 import { hasPermission } from "@/lib/permissions/roles";
 import { QuickPackingForm, type PackingInvoice } from "./quick-packing-form";
+
+export const metadata: Metadata = { title: "New packing list" };
 
 const num = (value: { toString(): string } | null | undefined) => (value ? Number(value.toString()) : 0);
 
