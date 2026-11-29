@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { licenceRequired } from "@/lib/licence/licence";
+import { PasswordInput } from "@/components/password-input";
 
 export const metadata: Metadata = { title: "Set a new password" };
 
@@ -26,8 +27,8 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
             <small className="muted">The key your supplier sent you (the one used to activate this copy).</small>
           </div>
           <div className="field"><label htmlFor="email">Email address</label><input id="email" name="email" type="email" required autoComplete="username" /></div>
-          <div className="field"><label htmlFor="password">New password</label><input id="password" name="password" type="password" required minLength={10} maxLength={128} autoComplete="new-password" /></div>
-          <div className="field"><label htmlFor="confirmPassword">Type the new password again</label><input id="confirmPassword" name="confirmPassword" type="password" required minLength={10} maxLength={128} autoComplete="new-password" /></div>
+          <div className="field"><label htmlFor="password">New password</label><PasswordInput id="password" name="password" required minLength={10} maxLength={128} autoComplete="new-password" /></div>
+          <div className="field"><label htmlFor="confirmPassword">Type the new password again</label><PasswordInput id="confirmPassword" name="confirmPassword" required minLength={10} maxLength={128} autoComplete="new-password" /></div>
           <label className="checkbox"><input type="checkbox" name="turnOffTwoFactor" /> Also turn off two-factor sign-in (only if your phone or authenticator app is lost)</label>
           <button className="button" type="submit">Change password</button>
         </form>

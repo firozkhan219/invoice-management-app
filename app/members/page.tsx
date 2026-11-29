@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { listMembers } from "@/lib/organisations/member-service";
 import { getTenantContextForUser } from "@/lib/organisations/membership";
 import { hasPermission } from "@/lib/permissions/roles";
+import { PasswordInput } from "@/components/password-input";
 
 export const metadata: Metadata = { title: "Users & Roles" };
 
@@ -88,7 +89,7 @@ export default async function MembersPage() {
                                   <input type="hidden" name="memberId" value={member.id} />
                                   <div className="field">
                                     <label htmlFor={`pw-${member.id}`}>New password</label>
-                                    <input id={`pw-${member.id}`} name="newPassword" type="password" minLength={10} required autoComplete="new-password" />
+                                    <PasswordInput id={`pw-${member.id}`} name="newPassword" minLength={10} required autoComplete="new-password" />
                                   </div>
                                   <button className="button danger" type="submit">Reset</button>
                                 </form>
@@ -124,7 +125,7 @@ export default async function MembersPage() {
               </div>
               <div className="field">
                 <label htmlFor="initialPassword">Initial password (only for new accounts)</label>
-                <input id="initialPassword" name="initialPassword" type="password" minLength={10} autoComplete="new-password" />
+                <PasswordInput id="initialPassword" name="initialPassword" minLength={10} autoComplete="new-password" />
                 <p className="muted">Share it privately. They should change it under My account after signing in.</p>
               </div>
               <button className="button" type="submit">Add member</button>

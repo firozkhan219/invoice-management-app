@@ -10,6 +10,7 @@ import { getTwoFactorStatus } from "@/lib/auth/two-factor-service";
 import { hasPermission } from "@/lib/permissions/roles";
 import { getLicenceStatus } from "@/lib/licence/licence";
 import { renderInvoiceNumber, resetKeyForRule } from "@/lib/settings/number-series";
+import { PasswordInput } from "@/components/password-input";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -495,7 +496,7 @@ export default async function SettingsPage({
                   <input id="confirmName" name="confirmName" required autoComplete="off" />
                 </div>
                 <div className="form-grid">
-                  <div className="field"><label htmlFor="resetPassword">Your password</label><input id="resetPassword" name="password" type="password" required autoComplete="current-password" /></div>
+                  <div className="field"><label htmlFor="resetPassword">Your password</label><PasswordInput id="resetPassword" name="password" required autoComplete="current-password" /></div>
                   <div className="field"><label htmlFor="resetCode">Authenticator code</label><input id="resetCode" name="code" required inputMode="numeric" autoComplete="one-time-code" maxLength={20} /></div>
                 </div>
                 <button className="button danger" type="submit">Erase data and reset numbering</button>

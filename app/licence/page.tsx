@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { getLicenceStatus } from "@/lib/licence/licence";
+import { PasswordInput } from "@/components/password-input";
 
 export const metadata: Metadata = { title: "Licence" };
 
@@ -58,8 +59,8 @@ export default async function LicencePage({ searchParams }: { searchParams?: Pro
               </p>
               {hasAccounts ? null : <div className="field"><label htmlFor="name">Your name</label><input id="name" name="name" maxLength={160} autoComplete="name" /></div>}
               <div className="field"><label htmlFor="email">Email address</label><input id="email" name="email" type="email" required autoComplete="username" /></div>
-              <div className="field"><label htmlFor="password">{hasAccounts ? "New password" : "Password"}</label><input id="password" name="password" type="password" required minLength={10} maxLength={128} autoComplete="new-password" /></div>
-              <div className="field"><label htmlFor="confirmPassword">Type the password again</label><input id="confirmPassword" name="confirmPassword" type="password" required minLength={10} maxLength={128} autoComplete="new-password" /></div>
+              <div className="field"><label htmlFor="password">{hasAccounts ? "New password" : "Password"}</label><PasswordInput id="password" name="password" required minLength={10} maxLength={128} autoComplete="new-password" /></div>
+              <div className="field"><label htmlFor="confirmPassword">Type the password again</label><PasswordInput id="confirmPassword" name="confirmPassword" required minLength={10} maxLength={128} autoComplete="new-password" /></div>
             </>
           ) : null}
           <button className="button" type="submit">{active ? "Update licence" : askLogin ? "Activate and sign in" : "Activate"}</button>
