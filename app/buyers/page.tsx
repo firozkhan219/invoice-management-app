@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { MapPin, Users } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { getCurrentUser } from "@/lib/auth/session";
 import { listBuyers } from "@/lib/buyers/buyer-service";
@@ -8,10 +10,16 @@ import { hasPermission } from "@/lib/permissions/roles";
 
 export const metadata: Metadata = { title: "Buyers" };
 
+const buyerTabs = [
+  { id: "details", label: "Buyer details" },
+  { id: "addresses", label: "Addresses" }
+] as const;
+
+type BuyerTabId = (typeof buyerTabs)[number]["id"];
 type BuyerRow = Awaited<ReturnType<typeof listBuyers>>[number];
 type AddressRow = BuyerRow["addresses"][number];
 
-export default async function BuyersPage() {
+export default async function BuyersPage({ searchParams }: { searchParams?: Promise<{ tab?: string }> }) {
   const user = await getCurrentUser();
 
   if (!user) {
@@ -27,6 +35,9 @@ export default async function BuyersPage() {
   const buyers = await listBuyers(context);
   const canManage = hasPermission(context.role, "masters:manage");
   const activeBuyers = buyers.filter((buyer) => buyer.isActive);
+  const query = (await searchParams) ?? {};
+  const activeTab = buyerTabs.some((tab) => tab.id === query.tab) ? (query.tab as BuyerTabId) : "details";
+  const addresses = buyers.flatMap((buyer) => buyer.addresses.map((address) => ({ buyer, address })));
 
   return (
     <AppShell>
@@ -34,14 +45,133 @@ export default async function BuyersPage() {
         <div>
           <p className="muted">Saved records</p>
           <h1>Buyers</h1>
+          <div className="meta-row">
+            <span>Customers, billing addresses and consignees</span>
+          </div>
         </div>
       </header>
+      <div className="summary-grid">
+        <div className="stat">
+          <div className="kpi-row">
+            <span className="muted">Buyers</span>
+            <span className="kpi-icon"><Users size={18} /></span>
+          </div>
+          <strong>{activeBuyers.length}</strong>
+        </div>
+        <div className="stat accent">
+          <div className="kpi-row">
+            <span className="muted">Addresses</span>
+            <span className="kpi-icon"><MapPin size={18} /></span>
+          </div>
+          <strong>{addresses.filter(({ address }) => address.isActive).length}</strong>
+        </div>
+      </div>
+      <nav className="tabs" aria-label="Buyer sections">
+        {buyerTabs.map((tab) => (
+          <Link key={tab.id} href={tab.id === "details" ? "/buyers" : `/buyers?tab=${tab.id}`} aria-current={activeTab === tab.id ? "page" : undefined}>
+            {tab.label}
+          </Link>
+        ))}
+      </nav>
+
+      {activeTab === "addresses" ? (
+        <div className="grid two-column">
+          <section className="panel">
+            <div className="section-title">
+              <div>
+                <p className="muted">Billing and consignee</p>
+                <h2>{addresses.length} {addresses.length === 1 ? "address" : "addresses"}</h2>
+              </div>
+            </div>
+            {addresses.length === 0 ? (
+              <div className="empty-state">No addresses yet. Add a billing or consignee address for a buyer.</div>
+            ) : (
+              <div className="table-wrap">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Address</th>
+                      <th>Buyer</th>
+                      <th>Location</th>
+                      <th>Contact</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {addresses.map(({ buyer, address }) => (
+                      <tr key={address.id}>
+                        <td>
+                          <strong>{address.label}</strong>
+                          {address.isBillingDefault ? <span className="badge">Billing</span> : null}
+                          {address.isShippingDefault ? <span className="badge">Shipping</span> : null}
+                          {!address.isActive ? <span className="badge neutral">Inactive</span> : null}
+                          {canManage ? (
+                            <div className="line-actions">
+                              <AddressEditForm address={address} />
+                              <ToggleForm kind="address" id={address.id} isActive={address.isActive} />
+                            </div>
+                          ) : null}
+                        </td>
+                        <td>{buyer.displayName}</td>
+                        <td>
+                          {address.addressLine1}{address.addressLine2 ? `, ${address.addressLine2}` : ""}
+                          <br />
+                          <span className="muted">
+                            {address.city}, {address.state}{address.stateCode ? ` (${address.stateCode})` : ""} {address.postcode}, {address.country}
+                          </span>
+                        </td>
+                        <td>
+                          <div>{address.contactPerson || "-"}</div>
+                          <div className="muted">{address.phone || address.email || "-"}</div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+          {canManage ? (
+            <aside className="grid">
+              <section className="panel">
+                <div className="section-title">
+                  <div>
+                    <p className="muted">Billing and consignee</p>
+                    <h2>Add address</h2>
+                  </div>
+                </div>
+                {activeBuyers.length === 0 ? (
+                  <div className="empty-state">Add a buyer first on the Buyer details tab.</div>
+                ) : (
+                  <form className="form" action="/api/buyers/addresses" method="post">
+                    <div className="field">
+                      <label htmlFor="buyerId">Buyer</label>
+                      <select id="buyerId" name="buyerId" required>
+                        {activeBuyers.map((buyer) => (
+                          <option key={buyer.id} value={buyer.id}>
+                            {buyer.displayName}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <AddressFields idPrefix="new-address" />
+                    <button className="button" type="submit">
+                      Save address
+                    </button>
+                  </form>
+                )}
+              </section>
+            </aside>
+          ) : null}
+        </div>
+      ) : null}
+
+      {activeTab === "details" ? (
       <div className="grid two-column">
         <section className="panel">
           <div className="section-title">
             <div>
               <p className="muted">Customers and consignees</p>
-              <h2>{buyers.length} buyers</h2>
+              <h2>{buyers.length} {buyers.length === 1 ? "buyer" : "buyers"}</h2>
             </div>
           </div>
           {buyers.length === 0 ? (
@@ -93,18 +223,11 @@ export default async function BuyersPage() {
                               {address.isShippingDefault ? <span className="badge">Shipping</span> : null}
                               {!address.isActive ? <span className="badge neutral">Inactive</span> : null}
                               <br />
-                              <span className="muted">
-                                {address.city}, {address.state}{address.stateCode ? ` (${address.stateCode})` : ""}, {address.country}
-                              </span>
-                              {canManage ? (
-                                <div className="line-actions">
-                                  <AddressEditForm address={address} />
-                                  <ToggleForm kind="address" id={address.id} isActive={address.isActive} />
-                                </div>
-                              ) : null}
+                              <span className="muted">{address.city}, {address.country}</span>
                             </div>
                           ))
                         )}
+                        <Link className="inline-link" href="/buyers?tab=addresses">Manage addresses</Link>
                       </td>
                     </tr>
                   ))}
@@ -129,39 +252,12 @@ export default async function BuyersPage() {
                   Save buyer
                 </button>
               </form>
-            </section>
-
-            <section className="panel">
-              <div className="section-title">
-                <div>
-                  <p className="muted">Billing and consignee</p>
-                  <h2>Add address</h2>
-                </div>
-              </div>
-              {activeBuyers.length === 0 ? (
-                <div className="empty-state">Create a buyer first.</div>
-              ) : (
-                <form className="form" action="/api/buyers/addresses" method="post">
-                  <div className="field">
-                    <label htmlFor="buyerId">Buyer</label>
-                    <select id="buyerId" name="buyerId" required>
-                      {activeBuyers.map((buyer) => (
-                        <option key={buyer.id} value={buyer.id}>
-                          {buyer.displayName}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <AddressFields idPrefix="new-address" />
-                  <button className="button" type="submit">
-                    Save address
-                  </button>
-                </form>
-              )}
+              <p className="muted">After saving, add the billing and consignee addresses on the Addresses tab.</p>
             </section>
           </aside>
         ) : null}
       </div>
+      ) : null}
     </AppShell>
   );
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -8,11 +9,21 @@ import { PasswordInput } from "@/components/password-input";
 
 export const metadata: Metadata = { title: "My account" };
 
-export default async function AccountPage() {
+const accountTabs = [
+  { id: "password", label: "Password" },
+  { id: "two-factor", label: "Two-factor sign-in" }
+] as const;
+
+type AccountTabId = (typeof accountTabs)[number]["id"];
+
+export default async function AccountPage({ searchParams }: { searchParams?: Promise<{ tab?: string }> }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const twoFactor = await getTwoFactorStatus(user.id);
   const recoveryCodes = await readStashedRecoveryCodes();
+  const query = (await searchParams) ?? {};
+  // New recovery codes are shown only once, so open their tab whenever there are some to show.
+  const activeTab: AccountTabId = recoveryCodes ? "two-factor" : accountTabs.some((tab) => tab.id === query.tab) ? (query.tab as AccountTabId) : "password";
 
   return (
     <AppShell>
@@ -22,6 +33,15 @@ export default async function AccountPage() {
           <h1>My account</h1>
         </div>
       </header>
+      <nav className="tabs" aria-label="Account sections">
+        {accountTabs.map((tab) => (
+          <Link key={tab.id} href={tab.id === "password" ? "/account" : `/account?tab=${tab.id}`} aria-current={activeTab === tab.id ? "page" : undefined}>
+            {tab.label}
+            {tab.id === "two-factor" ? <span className={twoFactor.enabled ? "badge" : "badge neutral"}>{twoFactor.enabled ? "On" : "Off"}</span> : null}
+          </Link>
+        ))}
+      </nav>
+      {activeTab === "password" ? (
       <section className="panel">
         <div className="section-title">
           <div>
@@ -36,8 +56,10 @@ export default async function AccountPage() {
           <button className="button" type="submit">Change password</button>
         </form>
       </section>
+      ) : null}
 
-      <section className="panel top-space" id="two-factor">
+      {activeTab === "two-factor" ? (
+      <section className="panel" id="two-factor">
         <div className="section-title">
           <div>
             <p className="muted">Security</p>
@@ -100,6 +122,7 @@ export default async function AccountPage() {
           </form>
         )}
       </section>
+      ) : null}
     </AppShell>
   );
 }

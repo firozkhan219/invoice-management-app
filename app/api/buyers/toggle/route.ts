@@ -6,8 +6,10 @@ export async function POST(request: Request) {
   return handleTenantForm(request, {
     errorPath: "/buyers",
     handler: async ({ context, fields }) => {
-      await setBuyerMasterActive(context, parseForm(buyerToggleSchema, fields));
-      return "/buyers";
+      const input = parseForm(buyerToggleSchema, fields);
+      await setBuyerMasterActive(context, input);
+      // Back to the tab the button was on.
+      return input.kind === "address" ? "/buyers?tab=addresses" : "/buyers";
     }
   });
 }

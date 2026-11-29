@@ -13,6 +13,31 @@ import { formatMoney } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Invoices" };
 
+type StatusTab = { id: string; label: string; status?: string; type?: string };
+
+const statusTabs: StatusTab[] = [
+  { id: "all", label: "All" },
+  { id: "draft", label: "Drafts", status: "draft" },
+  { id: "issued", label: "Issued", status: "issued" },
+  { id: "overdue", label: "Overdue", status: "overdue" },
+  { id: "partially_paid", label: "Part paid", status: "partially_paid" },
+  { id: "paid", label: "Paid", status: "paid" },
+  { id: "proforma", label: "Proforma", type: "proforma" },
+  { id: "cancelled", label: "Cancelled", status: "cancelled" }
+];
+
+/** Keeps the search, currency and dates; replaces the status and document type. */
+function statusTabHref(tab: StatusTab, filters: Record<string, string | undefined> | undefined) {
+  const query = new URLSearchParams();
+  for (const key of ["q", "currency", "dateFrom", "dateTo"]) {
+    const value = filters?.[key];
+    if (value) query.set(key, value);
+  }
+  if (tab.status) query.set("status", tab.status);
+  if (tab.type) query.set("type", tab.type);
+  return query.size ? `/invoices?${query.toString()}` : "/invoices";
+}
+
 export default async function InvoicesPage({
   searchParams
 }: {
@@ -23,6 +48,9 @@ export default async function InvoicesPage({
   const context = await getTenantContextForUser(user.id);
   if (!context) redirect("/login?error=" + encodeURIComponent("Your account has no active organisation."));
   const filters = await searchParams;
+  // Quick status tabs; the filter form below still allows any combination.
+  const activeStatusTab =
+    statusTabs.find((tab) => (tab.status ?? "") === (filters?.status ?? "") && (tab.type ?? "") === (filters?.type ?? ""))?.id ?? null;
   const invoices = await listInvoices(context, filters);
   const mayCreate = hasPermission(context.role, "invoices:create");
   const issueOptions = hasPermission(context.role, "invoices:issue")
@@ -60,6 +88,13 @@ export default async function InvoicesPage({
           ) : null}
         </div>
       </header>
+      <nav className="tabs" aria-label="Invoice status">
+        {statusTabs.map((tab) => (
+          <Link key={tab.id} href={statusTabHref(tab, filters)} aria-current={activeStatusTab === tab.id ? "page" : undefined}>
+            {tab.label}
+          </Link>
+        ))}
+      </nav>
       <section className="panel filter-panel">
         <form method="get">
           <div className="filter-row">
