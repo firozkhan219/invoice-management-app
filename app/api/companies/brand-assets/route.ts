@@ -32,15 +32,15 @@ export async function POST(request: Request) {
   const file = formData.get("file");
 
   if (typeof companyId !== "string" || !companyId) {
-    redirect("/companies?error=Choose+a+company+before+uploading+branding.");
+    redirect("/companies?tab=branding&error=Choose+a+company+before+uploading+branding.");
   }
 
   if (typeof kind !== "string" || !assetKinds.has(kind as FileAssetKind)) {
-    redirect("/companies?error=Choose+logo+or+signature+upload.");
+    redirect("/companies?tab=branding&error=Choose+logo+or+signature+upload.");
   }
 
   if (!(file instanceof File) || file.size === 0) {
-    redirect("/companies?error=Choose+a+PNG,+JPEG,+or+WebP+file+to+upload.");
+    redirect("/companies?tab=branding&error=Choose+a+PNG,+JPEG,+or+WebP+file+to+upload.");
   }
 
   try {
@@ -51,8 +51,8 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Branding asset could not be uploaded.";
-    redirect(`/companies?error=${encodeURIComponent(message)}`);
+    redirect(`/companies?tab=branding&error=${encodeURIComponent(message)}`);
   }
 
-  redirect("/companies");
+  redirect("/companies?tab=branding");
 }
