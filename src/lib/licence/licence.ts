@@ -156,6 +156,12 @@ export function getLicenceStatus(): LicenceStatus {
   return status;
 }
 
+/** Offline edition with no working licence yet: the Activate screen must come first. */
+export function needsActivation(): boolean {
+  const status = getLicenceStatus();
+  return status.required && (status.state === "missing" || status.state === "invalid");
+}
+
 /** Saves a key after checking it; throws with a readable reason when it does not fit this computer. */
 export function activateLicence(key: string): LicencePayload {
   if (!licenceRequired()) throw new Error("This edition does not use licence keys.");

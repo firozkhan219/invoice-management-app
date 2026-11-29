@@ -1,9 +1,14 @@
 import { registerUser, RegistrationClosedError } from "@/lib/auth/auth-service";
 import { seeOther } from "@/lib/http/form";
+import { licenceRequired } from "@/lib/licence/licence";
 import { registerSchema } from "@/lib/validation/auth";
 
 // Called by the client-side AuthForm: JSON errors, redirect on success.
 export async function POST(request: Request) {
+  // Offline edition: the owner account is created on the Activate screen together with the licence.
+  if (licenceRequired()) {
+    return Response.json({ ok: false, error: "Create your account on the Activate screen with your licence key." }, { status: 403 });
+  }
   const parsed = registerSchema.safeParse(Object.fromEntries(await request.formData()));
 
   if (!parsed.success) {
