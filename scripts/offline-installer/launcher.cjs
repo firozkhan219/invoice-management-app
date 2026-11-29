@@ -1,10 +1,13 @@
 "use strict";
 /*
- * Invoice Management (offline edition) launcher — compiled into "Invoice Management.exe".
+ * Invoice Management (offline edition) launcher — compiled into "Invoice Management.exe" as a Windows GUI
+ * program, so no console window appears. It:
  * 1. Refuses to start if any program file differs from the build (signed integrity manifest).
  * 2. Keeps the customer's data in %LOCALAPPDATA%\Invoice Management\data (survives updates and reinstalls).
  * 3. Creates this installation's own secret keys on first run.
- * 4. Starts the app on a free local port and opens it in the browser (or just opens it if already running).
+ * 4. Starts the app hidden on a free local port and opens it in the browser (or just opens it if running).
+ *    Messages go to data\logs; problems are shown in a message box.
+ * "Invoice Management.exe --stop" (Start menu: Close Invoice Management) stops the running app.
  * The licence itself is checked inside the app (Activate screen) with the same public key.
  */
 const { spawn, spawnSync } = require("node:child_process");
@@ -20,17 +23,40 @@ const PUBLIC_KEY = /*__PUBLIC_KEY__*/ "";
 
 const appDir = path.dirname(process.execPath);
 const dataDir = process.env.INVOICE_DATA_DIR || path.join(process.env.LOCALAPPDATA || os.homedir(), "Invoice Management", "data");
+const logDir = path.join(dataDir, "logs");
 const nodeExe = path.join(appDir, "runtime", "node.exe");
 const serverJs = path.join(appDir, "server.js");
 const stateFile = path.join(dataDir, "running.json");
 
+/** No console in a GUI program: write to data\logs\launcher.log instead. */
+function log(message) {
+  try {
+    fs.mkdirSync(logDir, { recursive: true });
+    fs.appendFileSync(path.join(logDir, "launcher.log"), `${new Date().toISOString()} ${message}\r\n`);
+  } catch { /* logging must never stop the app */ }
+}
+
+function messageBox(message, icon) {
+  const script = `Add-Type -AssemblyName PresentationFramework; [System.Windows.MessageBox]::Show('${String(message).replace(/'/g, "''")}', 'Invoice Management', 'OK', '${icon}') | Out-Null`;
+  // Detached: the message stays on screen after this launcher has exited.
+  spawn("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", script], { windowsHide: true, detached: true, stdio: "ignore" }).unref();
+}
+
 function fail(message) {
-  console.error("");
-  console.error("Invoice Management could not start:");
-  console.error("  " + message);
-  console.error("");
-  spawnSync("powershell.exe", ["-NoProfile", "-Command", `Add-Type -AssemblyName PresentationFramework; [System.Windows.MessageBox]::Show(${JSON.stringify(message)}, 'Invoice Management', 'OK', 'Error') | Out-Null`], { windowsHide: true });
-  process.exit(1);
+  log(`ERROR ${message}`);
+  messageBox(message, "Error");
+  setTimeout(() => process.exit(1), 500);
+  // Stop here: callers expect fail() not to return.
+  throw new StopLauncher();
+}
+
+class StopLauncher extends Error {}
+
+/** Keeps the server log from growing forever: one previous copy is kept. */
+function rotate(file, maxBytes) {
+  try {
+    if (fs.existsSync(file) && fs.statSync(file).size > maxBytes) fs.renameSync(file, `${file}.old`);
+  } catch { /* ignore */ }
 }
 
 function checkIntegrity() {
@@ -94,27 +120,46 @@ function openBrowser(url) {
   spawn("cmd.exe", ["/c", "start", "", url], { stdio: "ignore", detached: true, windowsHide: true }).unref();
 }
 
+function readState() {
+  try {
+    return JSON.parse(fs.readFileSync(stateFile, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+/** Start menu "Close Invoice Management": stops the hidden app server. */
+function stop() {
+  const state = readState();
+  if (state && state.pid) {
+    spawnSync("taskkill.exe", ["/PID", String(state.pid), "/T", "/F"], { windowsHide: true });
+    log(`Stopped (pid ${state.pid}).`);
+  }
+  // Also stop any copy started from this program folder that the state file does not know about.
+  const script = `$t='${appDir.replace(/'/g, "''")}'; Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($t + '\\runtime') } | Stop-Process -Force -ErrorAction SilentlyContinue`;
+  spawnSync("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", script], { windowsHide: true });
+  try { fs.rmSync(stateFile, { force: true }); } catch { /* ignore */ }
+  messageBox("Invoice Management has been closed.", "Information");
+  setTimeout(() => process.exit(0), 500);
+}
+
 async function main() {
-  console.log("Invoice Management (offline edition)");
-  console.log("Starting… keep this window open while you use the app.\n");
+  if (process.argv.includes("--stop")) return stop();
 
   // Already running? Just open it.
-  if (fs.existsSync(stateFile)) {
-    try {
-      const { port } = JSON.parse(fs.readFileSync(stateFile, "utf8"));
-      if (port && (await isOurAppRunning(port))) {
-        openBrowser(`http://127.0.0.1:${port}`);
-        console.log(`Already running at http://127.0.0.1:${port}`);
-        setTimeout(() => process.exit(0), 1500);
-        return;
-      }
-    } catch { /* stale state file */ }
+  const state = readState();
+  if (state && state.port && (await isOurAppRunning(state.port))) {
+    openBrowser(`http://127.0.0.1:${state.port}`);
+    log(`Already running at http://127.0.0.1:${state.port}`);
+    setTimeout(() => process.exit(0), 1000);
+    return;
   }
 
   if (!fs.existsSync(nodeExe) || !fs.existsSync(serverJs)) fail("Program files are missing. Please reinstall Invoice Management.");
   checkIntegrity();
 
   fs.mkdirSync(path.join(dataDir, "uploads"), { recursive: true });
+  fs.mkdirSync(logDir, { recursive: true });
   const database = path.join(dataDir, "invoice.db");
   if (!fs.existsSync(database)) fs.copyFileSync(path.join(appDir, "offline-data", "offline-template.db"), database);
 
@@ -138,21 +183,28 @@ async function main() {
     NEXT_TELEMETRY_DISABLED: "1"
   };
 
-  const child = spawn(nodeExe, [serverJs], { cwd: appDir, env, stdio: ["ignore", "inherit", "inherit"], windowsHide: false });
-  child.on("exit", (code) => {
-    try { fs.rmSync(stateFile, { force: true }); } catch { /* ignore */ }
-    process.exit(code || 0);
-  });
-  process.on("SIGINT", () => child.kill());
+  const serverLog = path.join(logDir, "server.log");
+  rotate(serverLog, 5 * 1024 * 1024);
+  const output = fs.openSync(serverLog, "a");
+  // Hidden and detached: the server keeps running after this launcher exits.
+  const child = spawn(nodeExe, [serverJs], { cwd: appDir, env, detached: true, windowsHide: true, stdio: ["ignore", output, output] });
+  log(`Starting server (pid ${child.pid}) at ${url}`);
 
   if (await waitForApp(port, child)) {
     fs.writeFileSync(stateFile, JSON.stringify({ port, pid: child.pid, startedAt: new Date().toISOString() }));
-    console.log(`\nReady: ${url}`);
-    console.log(`Your data: ${dataDir}\n`);
+    log(`Ready: ${url}`);
+    child.unref();
     openBrowser(url);
-  } else if (child.exitCode === null) {
-    console.error("The app is taking longer than usual to start. It will open when ready: " + url);
+    setTimeout(() => process.exit(0), 1000);
+  } else if (child.exitCode !== null) {
+    fail(`Invoice Management stopped while starting. Details are in:\n${serverLog}`);
+  } else {
+    child.unref();
+    fail(`Invoice Management is taking longer than usual to start. Try opening ${url} in your browser in a minute.`);
   }
 }
 
-main().catch((error) => fail(error && error.message ? error.message : String(error)));
+main().catch((error) => {
+  if (error instanceof StopLauncher) return;
+  try { fail(error && error.message ? error.message : String(error)); } catch { /* already reported */ }
+});
