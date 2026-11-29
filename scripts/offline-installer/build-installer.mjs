@@ -131,7 +131,12 @@ template.close();
 await mkdir(path.join(appDir, "runtime"), { recursive: true });
 await copyFile(process.execPath, path.join(appDir, "runtime", "node.exe"));
 // Reset Password tool (Start menu shortcut) and the password-hash library it uses (no dependencies).
-await copyFile(path.join(root, "scripts", "offline-installer", "reset-password.cjs"), path.join(appDir, "reset-password.cjs"));
+// It checks the customer's licence key, so the licence core and public key are embedded like in the launcher.
+const resetSource = (await readFile(path.join(root, "scripts", "offline-installer", "reset-password.cjs"), "utf8"))
+  .replace("/*__CORE__*/ null", () => `(function () { const module = { exports: {} }; const exports = module.exports;\n${readFileSync(path.join(root, "scripts", "licence", "licence-core.cjs"), "utf8")}\nreturn module.exports; })()`)
+  .replace('/*__PUBLIC_KEY__*/ ""', () => JSON.stringify(publicKey));
+if (resetSource.includes("/*__CORE__*/") || resetSource.includes("/*__PUBLIC_KEY__*/")) throw new Error("reset-password.cjs placeholders were not replaced.");
+await writeFile(path.join(appDir, "reset-password.cjs"), resetSource);
 await rm(path.join(appDir, "node_modules", "bcryptjs"), { recursive: true, force: true });
 await cp(path.join(root, "node_modules", "bcryptjs"), path.join(appDir, "node_modules", "bcryptjs"), { recursive: true, dereference: true });
 

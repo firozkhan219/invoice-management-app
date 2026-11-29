@@ -138,7 +138,7 @@ await writeFile(path.join(customersDir, "How to install.txt"), [
   `Back up that folder regularly (copy it to a USB drive or cloud folder).`,
   ``,
   `Forgot your password? Start menu > "Reset Invoice Management Password",`,
-  `choose the account and type a new password.`,
+  `enter your licence key, choose the account and type a new password.`,
   ``,
   `Updating: run the new Setup.exe; your data is kept.`,
   `Uninstall: Windows Settings > Apps > Invoice Management. Your data is kept`,

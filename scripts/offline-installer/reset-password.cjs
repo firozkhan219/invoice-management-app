@@ -3,6 +3,8 @@
  * Invoice Management (offline edition) - Reset Password.
  * Installed next to the app and started from the "Reset Invoice Management Password" Start menu shortcut
  * (runtime\node.exe reset-password.cjs). For a forgotten password: the offline edition cannot send emails.
+ * Only the licence holder can reset: the customer's licence key must be entered first (genuine, made for
+ * this computer, and the key this copy was activated with; an expired licence still counts).
  * The new password is typed hidden and only its bcrypt hash is stored; that account's sign-ins are ended.
  * Data: %LOCALAPPDATA%\Invoice Management\data\invoice.db (or INVOICE_DATA_DIR).
  */
@@ -13,8 +15,25 @@ const readline = require("node:readline");
 const { DatabaseSync } = require("node:sqlite");
 const bcrypt = require("bcryptjs");
 
+// The installer build embeds the licence core and public key here; from the source folder they are read directly.
+const core = /*__CORE__*/ null || require("../licence/licence-core.cjs");
+const PUBLIC_KEY = /*__PUBLIC_KEY__*/ "" || fs.readFileSync(path.join(__dirname, "..", "licence", "public-key.txt"), "utf8").trim();
+
 const dataDir = process.env.INVOICE_DATA_DIR || path.join(process.env.LOCALAPPDATA || os.homedir(), "Invoice Management", "data");
 const database = path.join(dataDir, "invoice.db");
+const licenceFile = path.join(dataDir, "licence.key");
+const compact = (key) => String(key || "").replace(/\s+/g, "");
+
+/** Returns an error message, or null when the key belongs to this copy. */
+function checkLicenceKey(entered) {
+  const key = compact(entered);
+  if (!key) return "No licence key was entered.";
+  const result = core.verifyLicence(PUBLIC_KEY, key, core.machineId());
+  if (!result.valid && !result.expired) return result.reason || "That licence key is not valid.";
+  const activated = fs.existsSync(licenceFile) ? compact(fs.readFileSync(licenceFile, "utf8")) : "";
+  if (activated && activated !== key) return "That is not the licence key this copy was activated with.";
+  return null;
+}
 
 function ask(question, hidden = false) {
   return new Promise((resolve) => {
@@ -42,6 +61,11 @@ async function finish(message, code) {
 async function main() {
   console.log("\n  Invoice Management - Reset Password\n");
   if (!fs.existsSync(database)) return finish("No Invoice Management data was found on this computer.", 1);
+
+  console.log("  For security, enter your licence key first (from the licence your supplier sent you).");
+  const licenceError = checkLicenceKey(await ask("  Licence key: "));
+  if (licenceError) return finish(`${licenceError}\nNothing was changed. Ask your supplier if you do not have your licence key.`, 1);
+  console.log("  Licence key accepted.\n");
 
   const db = new DatabaseSync(database);
   db.exec("PRAGMA busy_timeout = 5000;");
