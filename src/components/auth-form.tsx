@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { PasswordInput } from "@/components/password-input";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
@@ -55,7 +56,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   return <form className="form" onSubmit={submit} key="password">
     {register && <div className="field"><label htmlFor="name">Your name</label><input id="name" name="name" required maxLength={160} autoComplete="name" /></div>}
     <div className="field"><label htmlFor="email">Email address</label><input id="email" name="email" type="email" required maxLength={320} autoComplete="email" placeholder="you@company.com" /></div>
-    <div className="field"><label htmlFor="password">Password</label><input id="password" name="password" type="password" required minLength={register ? 10 : 1} maxLength={128} autoComplete={register ? "new-password" : "current-password"} />{register && <small className="muted">Use at least 10 characters.</small>}</div>
+    <div className="field"><label htmlFor="password">Password</label><PasswordInput id="password" name="password" required minLength={register ? 10 : 1} maxLength={128} autoComplete={register ? "new-password" : "current-password"} />{register && <small className="muted">Use at least 10 characters.</small>}</div>
     {register && <div className="field"><label htmlFor="organisationName">Business name</label><input id="organisationName" name="organisationName" required minLength={2} maxLength={180} autoComplete="organization" /></div>}
     {error && <p className="auth-error" role="alert">{error}</p>}
     <button className="button" type="submit" disabled={pending}>{pending ? "Please wait…" : register ? "Create your workspace" : "Sign in"}</button>

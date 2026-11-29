@@ -4,6 +4,7 @@ import { AppShell } from "@/components/app-shell";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getTwoFactorStatus, readStashedRecoveryCodes } from "@/lib/auth/two-factor-service";
 import { formatSetupKey, totpUri } from "@/lib/security/totp";
+import { PasswordInput } from "@/components/password-input";
 
 export const metadata: Metadata = { title: "My account" };
 
@@ -29,9 +30,9 @@ export default async function AccountPage() {
           </div>
         </div>
         <form className="form" action="/api/account/password" method="post">
-          <div className="field"><label htmlFor="currentPassword">Current password</label><input id="currentPassword" name="currentPassword" type="password" required autoComplete="current-password" /></div>
-          <div className="field"><label htmlFor="newPassword">New password</label><input id="newPassword" name="newPassword" type="password" minLength={10} required autoComplete="new-password" /></div>
-          <div className="field"><label htmlFor="confirmPassword">Confirm new password</label><input id="confirmPassword" name="confirmPassword" type="password" minLength={10} required autoComplete="new-password" /></div>
+          <div className="field"><label htmlFor="currentPassword">Current password</label><PasswordInput id="currentPassword" name="currentPassword" required autoComplete="current-password" /></div>
+          <div className="field"><label htmlFor="newPassword">New password</label><PasswordInput id="newPassword" name="newPassword" minLength={10} required autoComplete="new-password" /></div>
+          <div className="field"><label htmlFor="confirmPassword">Confirm new password</label><PasswordInput id="confirmPassword" name="confirmPassword" minLength={10} required autoComplete="new-password" /></div>
           <button className="button" type="submit">Change password</button>
         </form>
       </section>
@@ -63,14 +64,14 @@ export default async function AccountPage() {
               <form className="form" action="/api/account/2fa" method="post">
                 <input type="hidden" name="action" value="regenerate" />
                 <h3>New recovery codes</h3>
-                <div className="field"><label htmlFor="regenPassword">Password</label><input id="regenPassword" name="password" type="password" required autoComplete="current-password" /></div>
+                <div className="field"><label htmlFor="regenPassword">Password</label><PasswordInput id="regenPassword" name="password" required autoComplete="current-password" /></div>
                 <div className="field"><label htmlFor="regenCode">Authenticator code</label><input id="regenCode" name="code" required inputMode="numeric" autoComplete="one-time-code" maxLength={20} /></div>
                 <button className="button subtle" type="submit">Issue new recovery codes</button>
               </form>
               <form className="form" action="/api/account/2fa" method="post">
                 <input type="hidden" name="action" value="disable" />
                 <h3>Turn off</h3>
-                <div className="field"><label htmlFor="offPassword">Password</label><input id="offPassword" name="password" type="password" required autoComplete="current-password" /></div>
+                <div className="field"><label htmlFor="offPassword">Password</label><PasswordInput id="offPassword" name="password" required autoComplete="current-password" /></div>
                 <div className="field"><label htmlFor="offCode">Authenticator code</label><input id="offCode" name="code" required inputMode="numeric" autoComplete="one-time-code" maxLength={20} /></div>
                 <button className="button danger" type="submit">Turn off two-factor</button>
               </form>
@@ -94,7 +95,7 @@ export default async function AccountPage() {
           <form className="form" action="/api/account/2fa" method="post">
             <input type="hidden" name="action" value="start" />
             <p className="muted">Adds a second step to sign-in: a 6-digit code from an authenticator app on your phone. Required before an owner can reset the data.</p>
-            <div className="field"><label htmlFor="startPassword">Confirm your password</label><input id="startPassword" name="password" type="password" required autoComplete="current-password" /></div>
+            <div className="field"><label htmlFor="startPassword">Confirm your password</label><PasswordInput id="startPassword" name="password" required autoComplete="current-password" /></div>
             <button className="button" type="submit">Set up two-factor</button>
           </form>
         )}

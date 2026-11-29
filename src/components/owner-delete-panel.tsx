@@ -1,4 +1,5 @@
 import { Trash2 } from "lucide-react";
+import { PasswordInput } from "@/components/password-input";
 
 /**
  * Owner-only "delete permanently" box shown at the foot of a document page. It posts to
@@ -29,7 +30,7 @@ export function OwnerDeletePanel({
         <div className="form-grid">
           <div className="field">
             <label htmlFor={`purge-password-${id}`}>Your password</label>
-            <input id={`purge-password-${id}`} name="password" type="password" required autoComplete="current-password" />
+            <PasswordInput id={`purge-password-${id}`} name="password" required autoComplete="current-password" />
           </div>
           {twoFactorOn ? (
             <div className="field">
