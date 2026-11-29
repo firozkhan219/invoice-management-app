@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { getCurrentUser } from "@/lib/auth/session";
 import { listMembers } from "@/lib/organisations/member-service";
 import { getTenantContextForUser } from "@/lib/organisations/membership";
 import { hasPermission } from "@/lib/permissions/roles";
+
+export const metadata: Metadata = { title: "Users & Roles" };
 
 const roles = ["owner", "admin", "accountant", "viewer"] as const;
 

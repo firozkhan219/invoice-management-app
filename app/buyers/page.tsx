@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { getCurrentUser } from "@/lib/auth/session";
 import { listBuyers } from "@/lib/buyers/buyer-service";
 import { getTenantContextForUser } from "@/lib/organisations/membership";
 import { hasPermission } from "@/lib/permissions/roles";
+
+export const metadata: Metadata = { title: "Buyers" };
 
 type BuyerRow = Awaited<ReturnType<typeof listBuyers>>[number];
 type AddressRow = BuyerRow["addresses"][number];

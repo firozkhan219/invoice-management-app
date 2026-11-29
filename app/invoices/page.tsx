@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Download, FilePlus2, FileText, Search, Send, Trash2 } from "lucide-react";
@@ -9,6 +10,8 @@ import { getTenantContextForUser } from "@/lib/organisations/membership";
 import { hasPermission } from "@/lib/permissions/roles";
 import { renderInvoiceNumber, resetKeyForRule } from "@/lib/settings/number-series";
 import { formatMoney } from "@/lib/format";
+
+export const metadata: Metadata = { title: "Invoices" };
 
 export default async function InvoicesPage({
   searchParams

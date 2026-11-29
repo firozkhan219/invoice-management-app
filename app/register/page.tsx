@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { AuthForm } from "@/components/auth-form";
 import { redirect } from "next/navigation";
 import { isRegistrationOpen } from "@/lib/auth/auth-service";
 import { licenceRequired } from "@/lib/licence/licence";
+
+export const metadata: Metadata = { title: "Create workspace" };
 
 export default async function RegisterPage() {
   await connection();

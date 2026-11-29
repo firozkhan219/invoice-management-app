@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FileMinus2 } from "lucide-react";
@@ -6,6 +7,8 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { listCreditNotes } from "@/lib/credit-notes/credit-note-service";
 import { getTenantContextForUser } from "@/lib/organisations/membership";
 import { formatMoney } from "@/lib/format";
+
+export const metadata: Metadata = { title: "Credit Notes" };
 
 export default async function CreditNotesPage() {
   const user = await getCurrentUser();

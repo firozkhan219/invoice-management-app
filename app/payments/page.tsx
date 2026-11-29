@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -8,6 +9,8 @@ import { getPaymentEntryData, listPayments } from "@/lib/payments/payment-servic
 import { hasPermission } from "@/lib/permissions/roles";
 import { todayIso } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
+
+export const metadata: Metadata = { title: "Payments" };
 
 export default async function PaymentsPage({ searchParams }: { searchParams?: Promise<{ invoiceId?: string }> }) {
   const user = await getCurrentUser();

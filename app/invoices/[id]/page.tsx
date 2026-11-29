@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AlertTriangle, ArrowLeft, ArrowRightLeft, Ban, CheckCircle2, Copy, CreditCard, Eye, FileClock, FileText, PackageCheck, Pencil, Plus, Save, Send, Trash2, Undo2 } from "lucide-react";
@@ -13,6 +14,8 @@ import { renderInvoiceNumber, resetKeyForRule } from "@/lib/settings/number-seri
 import { DraftFields, isoDate } from "../draft-fields";
 import { formatMoney, formatAmount, formatQuantity } from "@/lib/format";
 import { IssueNumberFields } from "./issue-number-fields";
+
+export const metadata: Metadata = { title: "Invoice" };
 
 export default async function InvoiceEditorPage({
   params,

@@ -116,7 +116,26 @@ async function waitForApp(port, child) {
   return false;
 }
 
-function openBrowser(url) {
+/** Chrome or Edge (Edge ships with Windows 10/11), whichever is installed. */
+function findAppBrowser() {
+  const roots = [process.env.PROGRAMFILES, process.env["PROGRAMFILES(X86)"], process.env.LOCALAPPDATA].filter(Boolean);
+  const candidates = [];
+  for (const root of roots) candidates.push(path.join(root, "Google", "Chrome", "Application", "chrome.exe"));
+  for (const root of roots) candidates.push(path.join(root, "Microsoft", "Edge", "Application", "msedge.exe"));
+  return candidates.find((file) => fs.existsSync(file)) || null;
+}
+
+/**
+ * Opens the app in its own window like a normal program: no address bar or tabs, and the title bar shows
+ * the page name (Dashboard, Invoices ...). Falls back to the default browser.
+ */
+function openBrowser(baseUrl) {
+  const url = `${baseUrl}/dashboard`;
+  const browser = findAppBrowser();
+  if (browser) {
+    spawn(browser, [`--app=${url}`, "--start-maximized"], { stdio: "ignore", detached: true, windowsHide: false }).unref();
+    return;
+  }
   spawn("cmd.exe", ["/c", "start", "", url], { stdio: "ignore", detached: true, windowsHide: true }).unref();
 }
 
@@ -126,6 +145,46 @@ function readState() {
   } catch {
     return null;
   }
+}
+
+const startLock = path.join(dataDir, "starting.lock");
+
+function processAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Only one launcher starts the server; a lock older than 2 minutes or from a closed launcher is ignored. */
+function takeStartLock() {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      fs.writeFileSync(startLock, JSON.stringify({ pid: process.pid, at: Date.now() }), { flag: "wx" });
+      return true;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      let holder = null;
+      try { holder = JSON.parse(fs.readFileSync(startLock, "utf8")); } catch { /* unreadable: treat as stale */ }
+      const stale = !holder || Date.now() - holder.at > 120_000 || !processAlive(holder.pid);
+      if (!stale) return false;
+      try { fs.rmSync(startLock, { force: true }); } catch { /* ignore */ }
+    }
+  }
+  return false;
+}
+
+async function openIfRunning() {
+  const state = readState();
+  if (state && state.port && (await isOurAppRunning(state.port))) {
+    openBrowser(`http://127.0.0.1:${state.port}`);
+    log(`Already running at http://127.0.0.1:${state.port}`);
+    setTimeout(() => process.exit(0), 1000);
+    return true;
+  }
+  return false;
 }
 
 /** Start menu "Close Invoice Management": stops the hidden app server. */
@@ -138,7 +197,7 @@ function stop() {
   // Also stop any copy started from this program folder that the state file does not know about.
   const script = `$t='${appDir.replace(/'/g, "''")}'; Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($t + '\\runtime') } | Stop-Process -Force -ErrorAction SilentlyContinue`;
   spawnSync("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", script], { windowsHide: true });
-  try { fs.rmSync(stateFile, { force: true }); } catch { /* ignore */ }
+  try { fs.rmSync(stateFile, { force: true }); fs.rmSync(startLock, { force: true }); } catch { /* ignore */ }
   messageBox("Invoice Management has been closed.", "Information");
   setTimeout(() => process.exit(0), 500);
 }
@@ -147,13 +206,21 @@ async function main() {
   if (process.argv.includes("--stop")) return stop();
 
   // Already running? Just open it.
-  const state = readState();
-  if (state && state.port && (await isOurAppRunning(state.port))) {
-    openBrowser(`http://127.0.0.1:${state.port}`);
-    log(`Already running at http://127.0.0.1:${state.port}`);
-    setTimeout(() => process.exit(0), 1000);
-    return;
+  if (await openIfRunning()) return;
+
+  // Another click while the app is still starting: wait for that start instead of starting a second copy.
+  fs.mkdirSync(dataDir, { recursive: true });
+  if (!takeStartLock()) {
+    log("Already starting; waiting for it.");
+    for (let i = 0; i < 180; i += 1) {
+      await new Promise((r) => setTimeout(r, 500));
+      if (await openIfRunning()) return;
+      if (!fs.existsSync(startLock)) break;
+    }
+    if (await openIfRunning()) return;
+    fail("Invoice Management is still starting. Please wait a moment and open it again.");
   }
+  process.on("exit", () => { try { fs.rmSync(startLock, { force: true }); } catch { /* ignore */ } });
 
   if (!fs.existsSync(nodeExe) || !fs.existsSync(serverJs)) fail("Program files are missing. Please reinstall Invoice Management.");
   checkIntegrity();
@@ -194,6 +261,7 @@ async function main() {
     fs.writeFileSync(stateFile, JSON.stringify({ port, pid: child.pid, startedAt: new Date().toISOString() }));
     log(`Ready: ${url}`);
     child.unref();
+    try { fs.rmSync(startLock, { force: true }); } catch { /* ignore */ }
     openBrowser(url);
     setTimeout(() => process.exit(0), 1000);
   } else if (child.exitCode !== null) {

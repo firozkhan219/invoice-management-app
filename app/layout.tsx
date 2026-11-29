@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Invoice Management",
+  // Each page sets its own title ("Dashboard", "Invoices" ...); the offline app window shows it in the title bar.
+  title: { default: "Invoice Management", template: "%s" },
   description: "Secure invoice management for Indian businesses and exporters."
 };
 

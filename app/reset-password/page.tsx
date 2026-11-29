@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { licenceRequired } from "@/lib/licence/licence";
+
+export const metadata: Metadata = { title: "Set a new password" };
 
 /** Offline edition: forgotten password. The licence key proves the person is the licence holder. */
 export default async function ResetPasswordPage({ searchParams }: { searchParams?: Promise<{ error?: string }> }) {

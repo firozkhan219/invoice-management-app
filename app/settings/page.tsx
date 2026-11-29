@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
@@ -9,6 +10,8 @@ import { getTwoFactorStatus } from "@/lib/auth/two-factor-service";
 import { hasPermission } from "@/lib/permissions/roles";
 import { getLicenceStatus } from "@/lib/licence/licence";
 import { renderInvoiceNumber, resetKeyForRule } from "@/lib/settings/number-series";
+
+export const metadata: Metadata = { title: "Settings" };
 
 const settingsTabs = [
   { id: "general", label: "General" },

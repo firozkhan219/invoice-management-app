@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getTwoFactorStatus, readStashedRecoveryCodes } from "@/lib/auth/two-factor-service";
 import { formatSetupKey, totpUri } from "@/lib/security/totp";
+
+export const metadata: Metadata = { title: "My account" };
 
 export default async function AccountPage() {
   const user = await getCurrentUser();
