@@ -36,7 +36,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
             ? ` · valid until ${licence.payload.expires}${licence.daysLeft !== null && licence.daysLeft <= 30 ? ` (${licence.daysLeft} days left)` : ""}`
             : " · lifetime licence"}
       </span>
-      <Link href="/licence">Licence</Link>
+      <Link href="/settings?tab=licence">Licence</Link>
     </div>
   ) : null;
 

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -119,16 +119,25 @@ export function verifyLicenceKey(
   return { valid: true, payload, daysLeft: null };
 }
 
-let cache: { status: LicenceStatus; at: number } | null = null;
+// Cached for a minute, but re-read at once when the licence file changes (the API route that saves a key
+// and the pages that show it can each hold their own copy of this module).
+let cache: { status: LicenceStatus; at: number; fileStamp: string } | null = null;
+
+function licenceFileStamp(file: string | null): string {
+  if (!file || !existsSync(file)) return "none";
+  const info = statSync(file);
+  return `${info.mtimeMs}:${info.size}`;
+}
 
 export function getLicenceStatus(): LicenceStatus {
   if (!licenceRequired()) {
     return { required: false, state: "not_required", reason: null, payload: null, machineId: "", daysLeft: null };
   }
-  if (cache && Date.now() - cache.at < 60_000) return cache.status;
-
   const id = machineId();
   const file = licenceFile();
+  const fileStamp = licenceFileStamp(file);
+  if (cache && cache.fileStamp === fileStamp && Date.now() - cache.at < 60_000) return cache.status;
+
   let status: LicenceStatus;
   if (!file || !existsSync(file)) {
     status = { required: true, state: "missing", reason: "This copy is not activated yet.", payload: null, machineId: id, daysLeft: null };
@@ -143,7 +152,7 @@ export function getLicenceStatus(): LicenceStatus {
       daysLeft: result.daysLeft ?? null
     };
   }
-  cache = { status, at: Date.now() };
+  cache = { status, at: Date.now(), fileStamp };
   return status;
 }
 
@@ -157,6 +166,26 @@ export function activateLicence(key: string): LicencePayload {
   writeFileSync(file, key.replace(/\s+/g, ""), "utf8");
   cache = null;
   return result.payload;
+}
+
+/**
+ * Forgotten password (offline edition): proves the person is the licence holder. The key must be genuine
+ * and made for this computer (an expired licence still counts), and be the key this copy was activated
+ * with when one is saved. Returns a readable reason when it is not accepted, or null when it is.
+ */
+export function licenceKeyRejectionForReset(
+  key: string,
+  options: { forMachine?: string; publicKeyBase64?: string; now?: Date } = {}
+): string | null {
+  if (!licenceRequired()) return "Password reset with a licence key is only available in the offline edition.";
+  const entered = String(key || "").replace(/\s+/g, "");
+  if (!entered) return "Enter your licence key.";
+  const result = verifyLicenceKey(entered, options.forMachine ?? machineId(), options.now ?? new Date(), options.publicKeyBase64 ?? LICENCE_PUBLIC_KEY);
+  if (!result.valid && !result.expired) return result.reason ?? "That licence key is not valid.";
+  const file = licenceFile();
+  const activated = file && existsSync(file) ? readFileSync(file, "utf8").replace(/\s+/g, "") : "";
+  if (activated && activated !== entered) return "That is not the licence key this copy was activated with.";
+  return null;
 }
 
 export class LicenceError extends Error {}
